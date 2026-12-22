@@ -1,0 +1,66 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish self-contained win-x64 app
+        run: |
+          dotnet publish PptAnnotator.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -o publish/win-x64
+
+      - name: Create Portable ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path publish/win-x64/* -DestinationPath dist/PptAnnotator-Portable-1.0.0-win-x64.zip -Force
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Compile Inno Setup installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\PptAnnotator.iss'
+
+      - name: Upload Installer EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PptAnnotator-Setup-EXE
+          path: dist/*.exe
+
+      - name: Upload Portable ZIP Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PptAnnotator-Portable-win-x64
+          path: dist/*.zip
+
+      - name: Create GitHub Release and upload files
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: PPT 簡報畫筆工具列 v1.0.0
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist/PptAnnotator-Setup-*.exe
+            dist/PptAnnotator-Portable-*-win-x64.zip
