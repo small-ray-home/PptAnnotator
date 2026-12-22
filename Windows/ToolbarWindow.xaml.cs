@@ -27,9 +27,9 @@ public partial class ToolbarWindow : Window
         "#FFFFFF"  // White
     };
 
-    private static readonly Brush ActiveBtnBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235));
-    private static readonly Brush ActiveChipBrush = new SolidColorBrush(Color.FromRgb(37, 99, 235));
-    private static readonly Brush InactiveChipBrush = new SolidColorBrush(Color.FromRgb(42, 45, 54));
+    private static readonly Brush ActiveBtnBrush = new SolidColorBrush(Color.FromRgb(0, 184, 107));
+    private static readonly Brush ActiveChipBrush = new SolidColorBrush(Color.FromRgb(0, 184, 107));
+    private static readonly Brush InactiveChipBrush = new SolidColorBrush(Color.FromRgb(52, 56, 66));
 
     private readonly SettingsService _settingsService;
     private ToolMode _activeTool = ToolMode.Mouse;
@@ -176,7 +176,7 @@ public partial class ToolbarWindow : Window
         string activeHex = isHighlighter ? s.LastHighlighterColorHex : s.LastColorHex;
         try
         {
-            PenColorIndicator.Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(activeHex));
+            PenColorBar.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(activeHex));
         }
         catch { }
 

@@ -8,10 +8,11 @@
         ResizeMode="NoResize"
         Topmost="True"
         ShowInTaskbar="False"
-        Background="#1E1F24"
+        Background="#23262E"
         Foreground="White"
-        WindowStyle="ToolWindow">
-    <StackPanel Margin="22">
+        WindowStyle="ToolWindow"
+        FontFamily="Microsoft JhengHei UI, Segoe UI">
+    <StackPanel Margin="24">
         <TextBlock Text="是否將本次放映的筆跡寫入 PPT？"
                    FontSize="17"
                    FontWeight="SemiBold"
@@ -27,9 +28,9 @@
         <StackPanel Orientation="Vertical" Margin="0,0,0,6">
             <Button x:Name="BtnOverwrite"
                     Content="寫入原 PPT 並離開"
-                    Height="38"
+                    Height="40"
                     Margin="0,0,0,8"
-                    Background="#2563EB"
+                    Background="#00B86B"
                     Foreground="White"
                     BorderThickness="0"
                     FontSize="13.5"
@@ -38,9 +39,9 @@
                     Click="BtnOverwrite_Click" />
             <Button x:Name="BtnSaveCopy"
                     Content="另存複本並離開"
-                    Height="36"
+                    Height="38"
                     Margin="0,0,0,8"
-                    Background="#334155"
+                    Background="#343842"
                     Foreground="White"
                     BorderThickness="0"
                     FontSize="13"

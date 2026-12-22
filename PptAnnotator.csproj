@@ -12,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>PptAnnotator</AssemblyName>
     <RootNamespace>PptAnnotator</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>PptAnnotator</Authors>
     <Product>PPT 簡報畫筆工具列</Product>
     <Description>PowerPoint 放映時自動顯示的懸浮畫筆、螢光筆、局部橡皮擦與手掌擦除工具列</Description>

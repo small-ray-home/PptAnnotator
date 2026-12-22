@@ -6,12 +6,13 @@
         Height="560"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
-        Background="#1B1D24"
-        Foreground="#F3F4F6">
+        Background="#23262E"
+        Foreground="#F3F4F6"
+        FontFamily="Microsoft JhengHei UI, Segoe UI">
     <Window.Resources>
         <Style TargetType="GroupBox">
-            <Setter Property="Foreground" Value="#93C5FD" />
-            <Setter Property="BorderBrush" Value="#374151" />
+            <Setter Property="Foreground" Value="#34D399" />
+            <Setter Property="BorderBrush" Value="#383C47" />
             <Setter Property="Margin" Value="0,0,0,12" />
             <Setter Property="Padding" Value="12,10" />
         </Style>
@@ -215,7 +216,7 @@
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="恢復預設" Width="92" Height="34" Margin="0,0,10,0" Background="#374151" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnReset_Click" />
             <Button Content="取消" Width="80" Height="34" Margin="0,0,10,0" Background="#374151" Foreground="White" BorderThickness="0" Cursor="Hand" Click="BtnCancel_Click" />
-            <Button Content="儲存設定" Width="100" Height="34" Background="#2563EB" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Click="BtnSave_Click" />
+            <Button Content="儲存設定" Width="100" Height="34" Background="#00B86B" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" Click="BtnSave_Click" />
         </StackPanel>
     </Grid>
 </Window>

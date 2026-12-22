@@ -134,7 +134,7 @@ public partial class App : Application
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(Color.Transparent);
 
-            using var bgBrush = new SolidBrush(Color.FromArgb(37, 99, 235));
+            using var bgBrush = new SolidBrush(Color.FromArgb(0, 184, 107));
             g.FillEllipse(bgBrush, 1, 1, 30, 30);
 
             using var pen = new Pen(Color.White, 3f)
