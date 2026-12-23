@@ -27,12 +27,13 @@ public partial class ToolbarWindow : Window
         "#FFFFFF"  // White
     };
 
-    private static readonly Brush ActiveBtnBrush = new SolidColorBrush(Color.FromRgb(0, 184, 107));
+    private static readonly Brush ActiveBtnBrush = new SolidColorBrush(Color.FromArgb(40, 0, 184, 107));
     private static readonly Brush ActiveChipBrush = new SolidColorBrush(Color.FromRgb(0, 184, 107));
-    private static readonly Brush InactiveChipBrush = new SolidColorBrush(Color.FromRgb(52, 56, 66));
+    private static readonly Brush InactiveChipBrush = new SolidColorBrush(Color.FromRgb(241, 245, 249));
 
     private readonly SettingsService _settingsService;
     private ToolMode _activeTool = ToolMode.Mouse;
+    private bool _isWhiteboardActive;
     private NativeMethods.RECT _monitorRect;
 
     private bool _isDragging;
@@ -41,6 +42,7 @@ public partial class ToolbarWindow : Window
 
     public event Action<ToolMode>? ToolChanged;
     public event Action? ClearSlideRequested;
+    public event Action<bool>? WhiteboardToggled;
     public event Action? PrevSlideRequested;
     public event Action? NextSlideRequested;
     public event Action? HideSessionRequested;
@@ -52,6 +54,8 @@ public partial class ToolbarWindow : Window
     {
         InitializeComponent();
         _settingsService = settingsService;
+        Stylus.SetIsPressAndHoldEnabled(this, false);
+        Stylus.SetIsFlicksEnabled(this, false);
         BuildColorSwatches();
         ApplySettings(_settingsService.Current);
 
@@ -161,6 +165,12 @@ public partial class ToolbarWindow : Window
         PenPopup.IsOpen = false;
     }
 
+    public void SetWhiteboardActive(bool active)
+    {
+        _isWhiteboardActive = active;
+        UpdateVisualStates();
+    }
+
     private void UpdateVisualStates()
     {
         var s = _settingsService.Current;
@@ -169,6 +179,7 @@ public partial class ToolbarWindow : Window
         BtnPen.Background = (_activeTool == ToolMode.Pen || _activeTool == ToolMode.Highlighter)
             ? ActiveBtnBrush : Brushes.Transparent;
         BtnEraser.Background = _activeTool == ToolMode.Eraser ? ActiveBtnBrush : Brushes.Transparent;
+        BtnWhiteboard.Background = _isWhiteboardActive ? ActiveBtnBrush : Brushes.Transparent;
 
         bool isHighlighter = _activeTool == ToolMode.Highlighter;
         BtnPenLabel.Text = isHighlighter ? "螢光筆" : "畫筆";
@@ -181,7 +192,9 @@ public partial class ToolbarWindow : Window
         catch { }
 
         BtnTypeNormal.Background = !isHighlighter ? ActiveChipBrush : InactiveChipBrush;
+        BtnTypeNormal.Foreground = !isHighlighter ? Brushes.White : new SolidColorBrush(Color.FromRgb(51, 65, 85));
         BtnTypeHighlighter.Background = isHighlighter ? ActiveChipBrush : InactiveChipBrush;
+        BtnTypeHighlighter.Foreground = isHighlighter ? Brushes.White : new SolidColorBrush(Color.FromRgb(51, 65, 85));
 
         int level = isHighlighter ? s.HighlighterThicknessLevel : s.PenThicknessLevel;
         BtnThickThin.Background = level == 0 ? ActiveChipBrush : InactiveChipBrush;
@@ -193,7 +206,9 @@ public partial class ToolbarWindow : Window
             if (child is Button b && b.Tag is string hex)
             {
                 bool selected = string.Equals(hex, activeHex, StringComparison.OrdinalIgnoreCase);
-                b.BorderBrush = selected ? Brushes.White : new SolidColorBrush(Color.FromArgb(70, 255, 255, 255));
+                b.BorderBrush = selected
+                    ? new SolidColorBrush(Color.FromRgb(0, 184, 107))
+                    : new SolidColorBrush(Color.FromRgb(203, 213, 225));
             }
         }
     }
@@ -329,6 +344,14 @@ public partial class ToolbarWindow : Window
     {
         PenPopup.IsOpen = false;
         ClearSlideRequested?.Invoke();
+    }
+
+    private void BtnWhiteboard_Click(object sender, RoutedEventArgs e)
+    {
+        PenPopup.IsOpen = false;
+        _isWhiteboardActive = !_isWhiteboardActive;
+        UpdateVisualStates();
+        WhiteboardToggled?.Invoke(_isWhiteboardActive);
     }
 
     private void BtnPrev_Click(object sender, RoutedEventArgs e)

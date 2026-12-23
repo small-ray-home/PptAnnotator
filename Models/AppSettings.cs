@@ -45,7 +45,7 @@ public class AppSettings
     // Eraser & Palm erase
     public double EraserSize { get; set; } = 28.0;
     public bool EnablePalmErase { get; set; } = true;
-    public double PalmEraseThresholdPx { get; set; } = 48.0;
+    public double PalmEraseThresholdPx { get; set; } = 120.0;
     public double PalmEraserSize { get; set; } = 96.0;
 
     // Toolbar appearance & position

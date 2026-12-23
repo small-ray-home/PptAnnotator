@@ -20,6 +20,8 @@ public partial class OverlayWindow : Window
     private AppSettings _settings;
     private ToolMode _toolMode = ToolMode.Mouse;
     private SlideInkEntry? _currentEntry;
+    private readonly StrokeCollection _whiteboardStrokes = new();
+    private bool _isWhiteboardActive;
 
     private readonly HashSet<int> _palmTouchIds = new();
     private readonly Dictionary<int, Point> _lastPalmPoints = new();
@@ -30,6 +32,8 @@ public partial class OverlayWindow : Window
     {
         InitializeComponent();
         _settings = settings;
+        Stylus.SetIsPressAndHoldEnabled(this, false);
+        Stylus.SetIsFlicksEnabled(this, false);
         SourceInitialized += OnSourceInitialized;
         SizeChanged += OnSizeChanged;
     }
@@ -93,7 +97,29 @@ public partial class OverlayWindow : Window
         _currentEntry = entry;
         entry.CanvasWidth = Width > 10 ? Width : ActualWidth;
         entry.CanvasHeight = Height > 10 ? Height : ActualHeight;
-        Canvas.Strokes = entry.Strokes;
+        if (!_isWhiteboardActive)
+        {
+            Canvas.Strokes = entry.Strokes;
+        }
+    }
+
+    public void SetWhiteboardMode(bool enabled)
+    {
+        _isWhiteboardActive = enabled;
+        if (enabled)
+        {
+            Canvas.Strokes = _whiteboardStrokes;
+        }
+        else if (_currentEntry is not null)
+        {
+            Canvas.Strokes = _currentEntry.Strokes;
+        }
+        ApplyToolState();
+    }
+
+    public void ClearWhiteboard()
+    {
+        _whiteboardStrokes.Clear();
     }
 
     public void SetToolMode(ToolMode mode)
@@ -111,36 +137,40 @@ public partial class OverlayWindow : Window
     {
         if (_isPalmErasing) return;
 
-        bool clickThrough = _toolMode == ToolMode.Mouse;
+        bool clickThrough = !_isWhiteboardActive && _toolMode == ToolMode.Mouse;
         if (_hwnd != IntPtr.Zero)
         {
             NativeMethods.SetClickThrough(_hwnd, clickThrough);
         }
 
+        var activeBg = _isWhiteboardActive
+            ? new SolidColorBrush(Color.FromRgb(248, 250, 252))
+            : new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+
         switch (_toolMode)
         {
             case ToolMode.Mouse:
                 Canvas.EditingMode = InkCanvasEditingMode.None;
-                Canvas.Background = Brushes.Transparent;
+                Canvas.Background = _isWhiteboardActive ? activeBg : Brushes.Transparent;
                 Cursor = System.Windows.Input.Cursors.Arrow;
                 break;
 
             case ToolMode.Pen:
-                Canvas.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+                Canvas.Background = activeBg;
                 Canvas.EditingMode = InkCanvasEditingMode.Ink;
                 Canvas.DefaultDrawingAttributes = BuildPenAttributes();
                 Cursor = System.Windows.Input.Cursors.Pen;
                 break;
 
             case ToolMode.Highlighter:
-                Canvas.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+                Canvas.Background = activeBg;
                 Canvas.EditingMode = InkCanvasEditingMode.Ink;
                 Canvas.DefaultDrawingAttributes = BuildHighlighterAttributes();
                 Cursor = System.Windows.Input.Cursors.Pen;
                 break;
 
             case ToolMode.Eraser:
-                Canvas.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+                Canvas.Background = activeBg;
                 double eraserSize = Math.Clamp(_settings.EraserSize, 8, 120);
                 Canvas.EraserShape = new EllipseStylusShape(eraserSize, eraserSize);
                 Canvas.EditingMode = InkCanvasEditingMode.EraseByPoint;
@@ -194,9 +224,8 @@ public partial class OverlayWindow : Window
     private bool IsPalmTouch(TouchPoint tp)
     {
         if (!_settings.EnablePalmErase) return false;
-        double threshold = Math.Max(20.0, _settings.PalmEraseThresholdPx);
-        double maxDim = Math.Max(tp.Bounds.Width, tp.Bounds.Height);
-        return maxDim >= threshold;
+        double threshold = Math.Max(40.0, _settings.PalmEraseThresholdPx);
+        return tp.Bounds.Width >= threshold && tp.Bounds.Height >= threshold;
     }
 
     private void Canvas_PreviewTouchDown(object sender, TouchEventArgs e)

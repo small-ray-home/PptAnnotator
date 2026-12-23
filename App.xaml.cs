@@ -88,6 +88,16 @@ public partial class App : Application
             _overlayWindow.SetToolMode(mode);
         };
         _toolbarWindow.ClearSlideRequested += () => _overlayWindow.ClearCurrentSlideInk();
+        _toolbarWindow.WhiteboardToggled += active =>
+        {
+            _overlayWindow.SetWhiteboardMode(active);
+            if (active && _currentTool == ToolMode.Mouse)
+            {
+                _currentTool = ToolMode.Pen;
+                _toolbarWindow.SetActiveTool(ToolMode.Pen, notify: false);
+                _overlayWindow.SetToolMode(ToolMode.Pen);
+            }
+        };
         _toolbarWindow.PrevSlideRequested += () => _pptService.PreviousSlide();
         _toolbarWindow.NextSlideRequested += () => _pptService.NextSlide();
         _toolbarWindow.HideSessionRequested += HideForCurrentSession;
@@ -342,6 +352,8 @@ public partial class App : Application
             _activePresentationKey = string.Empty;
             _activeSlideId = -1;
             _currentTool = ToolMode.Mouse;
+            _overlayWindow.SetWhiteboardMode(false);
+            _toolbarWindow.SetWhiteboardActive(false);
             _toolbarWindow.SetActiveTool(ToolMode.Mouse, notify: false);
         }
         finally
