@@ -25,9 +25,15 @@
    .\scripts\build-installer.ps1
    ```
    （腳本會自動發布並呼叫 Inno Setup 6，若未安裝 Inno Setup 會自動嘗試透過 `winget` 安裝。）
-3. 完成後，安裝檔會產生在 `dist\PptAnnotator-Setup-1.0.0.exe`。
+3. 完成後，安裝檔會產生在 `dist\PptAnnotator-Setup-1.2.1.exe`。
 
 ### 方式二：透過 GitHub Actions 自動編譯
 將此專案推送至 GitHub 後，GitHub Actions（`.github/workflows/build-windows.yml`）會自動在 Windows 環境編譯並產生兩個下載產物：
-- `PptAnnotator-Setup-EXE`（安裝檔 `PptAnnotator-Setup-1.0.0.exe`）
+- `PptAnnotator-Setup-EXE`（安裝檔 `PptAnnotator-Setup-1.2.1.exe`）
 - `PptAnnotator-Portable-win-x64`（免安裝綠色版）
+
+## v1.2.1 修復
+- 修復工具列按鈕滑鼠點可以、觸控點沒反應：工具列與全螢幕標註 overlay 都是 Topmost，舊版每 350ms 重新對齊視窗會打亂兩者上下順序，overlay 蓋到工具列上；滑鼠在選擇模式靠穿透還點得到，觸控卻被全螢幕 InkCanvas 攔截。現在只在放映視窗大小真的改變時才對齊，並明確把工具列保持在 overlay 上層（不搶 PowerPoint 焦點）；另外補上 WM_POINTERACTIVATE 回應（觸控啟動訊息與滑鼠不同，舊版沒處理）、關閉按壓長按手勢延遲、選擇模式下 InkCanvas 不再攔截觸控。
+- 工具列與畫筆選單按鈕改在 PreviewMouseLeftButtonDown / PreviewTouchDown 就直接觸發，滑鼠與觸控點擊不再依賴 NOACTIVATE 視窗的 Button Click 路徑。
+- 切換滑鼠穿透時補上 SetWindowPos FRAMECHANGED，讓 WS_EX_TRANSPARENT 即時生效。
+- 修復白板狀態殘留：新放映開始、本次隱藏時都會關閉白板，不再出現全白畫面＋選擇工具卻不能畫也不能點 PPT；手掌擦除若漏掉 TouchUp 也不再卡住工具狀態。

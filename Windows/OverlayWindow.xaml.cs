@@ -28,6 +28,9 @@ public partial class OverlayWindow : Window
     private InkCanvasEditingMode _savedEditingMode = InkCanvasEditingMode.None;
     private bool _isPalmErasing;
 
+    public IntPtr Hwnd => _hwnd;
+    public bool IsWhiteboardActive => _isWhiteboardActive;
+
     public OverlayWindow(AppSettings settings)
     {
         InitializeComponent();
@@ -55,6 +58,11 @@ public partial class OverlayWindow : Window
         {
             handled = true;
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
+        }
+        if (msg == NativeMethods.WM_POINTERACTIVATE)
+        {
+            handled = true;
+            return new IntPtr(NativeMethods.PA_NOACTIVATE);
         }
         return IntPtr.Zero;
     }
@@ -105,6 +113,7 @@ public partial class OverlayWindow : Window
 
     public void SetWhiteboardMode(bool enabled)
     {
+        ResetPalmErase();
         _isWhiteboardActive = enabled;
         if (enabled)
         {
@@ -124,8 +133,20 @@ public partial class OverlayWindow : Window
 
     public void SetToolMode(ToolMode mode)
     {
+        // A palm-erase touch whose TouchUp was missed would otherwise leave
+        // _isPalmErasing stuck on and ApplyToolState() would early-return
+        // forever, freezing the background / click-through state.
+        ResetPalmErase();
         _toolMode = mode;
         ApplyToolState();
+    }
+
+    public void ResetPalmErase()
+    {
+        _palmTouchIds.Clear();
+        _lastPalmPoints.Clear();
+        _isPalmErasing = false;
+        PalmEraserCursor.Visibility = Visibility.Collapsed;
     }
 
     public void ClearCurrentSlideInk()
@@ -142,6 +163,10 @@ public partial class OverlayWindow : Window
         {
             NativeMethods.SetClickThrough(_hwnd, clickThrough);
         }
+        // Mouse click-through (WS_EX_TRANSPARENT) does not stop the
+        // InkCanvas from capturing touch/stylus at the WPF level; make the
+        // canvas hit-test invisible whenever input should pass through.
+        Canvas.IsHitTestVisible = !clickThrough;
 
         var activeBg = _isWhiteboardActive
             ? new SolidColorBrush(Color.FromRgb(248, 250, 252))

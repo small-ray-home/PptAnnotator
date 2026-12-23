@@ -32,6 +32,8 @@ public partial class App : Application
     private bool _hiddenForCurrentSession;
     private bool _handlingExit;
 
+    private NativeMethods.RECT _lastAlignedRect;
+    private bool _hasAlignedRect;
     private string _activePresentationKey = string.Empty;
     private int _activeSlideId = -1;
     private ToolMode _currentTool = ToolMode.Mouse;
@@ -86,6 +88,7 @@ public partial class App : Application
         {
             _currentTool = mode;
             _overlayWindow.SetToolMode(mode);
+            KeepToolbarAboveOverlay();
         };
         _toolbarWindow.ClearSlideRequested += () => _overlayWindow.ClearCurrentSlideInk();
         _toolbarWindow.WhiteboardToggled += active =>
@@ -97,6 +100,7 @@ public partial class App : Application
                 _toolbarWindow.SetActiveTool(ToolMode.Pen, notify: false);
                 _overlayWindow.SetToolMode(ToolMode.Pen);
             }
+            KeepToolbarAboveOverlay();
         };
         _toolbarWindow.PrevSlideRequested += () => _pptService.PreviousSlide();
         _toolbarWindow.NextSlideRequested += () => _pptService.NextSlide();
@@ -191,12 +195,25 @@ public partial class App : Application
                 _activePresentationKey = snapshot.PresentationKey;
                 _activeSlideId = -1;
                 _currentTool = ToolMode.Mouse;
+                _overlayWindow.SetWhiteboardMode(false);
+                _toolbarWindow.SetWhiteboardActive(false);
                 _toolbarWindow.SetActiveTool(ToolMode.Mouse, notify: false);
                 _overlayWindow.SetToolMode(ToolMode.Mouse);
+                _hasAlignedRect = false;
             }
 
-            _overlayWindow.AlignToRect(snapshot.WindowRect);
-            _toolbarWindow.AlignToSlideShowRect(snapshot.WindowRect);
+            // Only move/resize the windows when the slideshow rect actually
+            // changed. Re-aligning every 350 ms poll disturbed the z-order
+            // of the two topmost windows and could raise the full-screen
+            // overlay above the toolbar, eating its clicks.
+            if (!_hasAlignedRect || !RectEquals(_lastAlignedRect, snapshot.WindowRect))
+            {
+                _lastAlignedRect = snapshot.WindowRect;
+                _hasAlignedRect = true;
+                _overlayWindow.AlignToRect(snapshot.WindowRect);
+                _toolbarWindow.AlignToSlideShowRect(snapshot.WindowRect);
+                KeepToolbarAboveOverlay();
+            }
             _toolbarWindow.UpdatePageIndicator(snapshot.CurrentSlideIndex, snapshot.TotalSlides);
 
             if (!string.Equals(_activePresentationKey, snapshot.PresentationKey, StringComparison.OrdinalIgnoreCase) ||
@@ -221,12 +238,29 @@ public partial class App : Application
         }
     }
 
+    private static bool RectEquals(NativeMethods.RECT a, NativeMethods.RECT b)
+        => a.Left == b.Left && a.Top == b.Top && a.Right == b.Right && a.Bottom == b.Bottom;
+
+    /// <summary>
+    /// The overlay and the toolbar are both Topmost; nothing previously
+    /// guaranteed their relative order. If the overlay ends up on top it
+    /// covers the toolbar and (outside click-through mouse mode) swallows
+    /// every toolbar click while hover feedback still shows through.
+    /// </summary>
+    private void KeepToolbarAboveOverlay()
+    {
+        if (!_toolbarWindow.IsVisible) return;
+        NativeMethods.PlaceBelowNoActivate(_overlayWindow.Hwnd, _toolbarWindow.Hwnd);
+        _toolbarWindow.BringToFrontNoActivate();
+    }
+
     private void EnsureOverlayAndToolbarVisible()
     {
         if (!_overlayWindow.IsVisible)
             _overlayWindow.Show();
         if (!_toolbarWindow.IsVisible)
             _toolbarWindow.Show();
+        KeepToolbarAboveOverlay();
     }
 
     private void HideOverlayAndToolbar()
@@ -242,6 +276,8 @@ public partial class App : Application
     {
         _hiddenForCurrentSession = true;
         _currentTool = ToolMode.Mouse;
+        _overlayWindow.SetWhiteboardMode(false);
+        _toolbarWindow.SetWhiteboardActive(false);
         _overlayWindow.SetToolMode(ToolMode.Mouse);
         _toolbarWindow.SetActiveTool(ToolMode.Mouse, notify: false);
         HideOverlayAndToolbar();
@@ -304,6 +340,7 @@ public partial class App : Application
                 if (action == ExitInkAction.Cancel)
                 {
                     _overlayWindow.SetToolMode(_currentTool);
+                    KeepToolbarAboveOverlay();
                     return;
                 }
 

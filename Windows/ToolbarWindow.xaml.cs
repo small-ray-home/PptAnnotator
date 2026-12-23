@@ -32,6 +32,7 @@ public partial class ToolbarWindow : Window
     private static readonly Brush InactiveChipBrush = new SolidColorBrush(Color.FromRgb(241, 245, 249));
 
     private readonly SettingsService _settingsService;
+    private IntPtr _hwnd;
     private ToolMode _activeTool = ToolMode.Mouse;
     private bool _isWhiteboardActive;
     private NativeMethods.RECT _monitorRect;
@@ -59,17 +60,74 @@ public partial class ToolbarWindow : Window
         BuildColorSwatches();
         ApplySettings(_settingsService.Current);
 
+        // Activate dock/popup buttons on the tunneling Preview*Down events
+        // instead of relying solely on ButtonBase Click generation.
+        // This window is WS_EX_NOACTIVATE and floats above a full-screen
+        // InkCanvas overlay; in that setup the normal mouse-down -> Click
+        // path can be swallowed (hover/tooltip still work, clicks do
+        // nothing). Handling the preview event and raising Click ourselves
+        // makes mouse and touch activation deterministic, and marking it
+        // handled prevents a second Click from ButtonBase / touch promotion.
+        foreach (var surface in new UIElement[] { RootBorder, PenPopupRoot })
+        {
+            Stylus.SetIsPressAndHoldEnabled(surface, false);
+            Stylus.SetIsFlicksEnabled(surface, false);
+            Stylus.SetIsTapFeedbackEnabled(surface, false);
+        }
+        RootBorder.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
+        RootBorder.PreviewTouchDown += OnPreviewTouchDown;
+        PenPopupRoot.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
+        PenPopupRoot.PreviewTouchDown += OnPreviewTouchDown;
+
         SourceInitialized += OnSourceInitialized;
         SizeChanged += (_, _) => RepositionOnCurrentRect();
     }
 
+    public IntPtr Hwnd => _hwnd;
+    public bool IsWhiteboardActive => _isWhiteboardActive;
+
+    /// <summary>Keep the toolbar above the full-screen overlay without stealing focus from PowerPoint.</summary>
+    public void BringToFrontNoActivate() => NativeMethods.BringToFrontNoActivate(_hwnd);
+
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
-        var hwnd = new WindowInteropHelper(this).Handle;
-        NativeMethods.AddWindowExStyle(hwnd, NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
+        _hwnd = new WindowInteropHelper(this).Handle;
+        NativeMethods.AddWindowExStyle(_hwnd, NativeMethods.WS_EX_TOOLWINDOW | NativeMethods.WS_EX_NOACTIVATE);
 
-        var source = HwndSource.FromHwnd(hwnd);
+        var source = HwndSource.FromHwnd(_hwnd);
         source?.AddHook(WndProc);
+    }
+
+    private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (TryActivateButton(e.OriginalSource as DependencyObject))
+            e.Handled = true;
+    }
+
+    private void OnPreviewTouchDown(object sender, TouchEventArgs e)
+    {
+        if (TryActivateButton(e.OriginalSource as DependencyObject))
+            e.Handled = true;
+    }
+
+    private static bool TryActivateButton(DependencyObject? source)
+    {
+        var button = FindAncestorButton(source);
+        if (button is null || !button.IsEnabled) return false;
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+        return true;
+    }
+
+    private static Button? FindAncestorButton(DependencyObject? source)
+    {
+        var current = source;
+        while (current is not null)
+        {
+            if (current is Button button) return button;
+            current = VisualTreeHelper.GetParent(current)
+                      ?? LogicalTreeHelper.GetParent(current);
+        }
+        return null;
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -78,6 +136,11 @@ public partial class ToolbarWindow : Window
         {
             handled = true;
             return new IntPtr(NativeMethods.MA_NOACTIVATE);
+        }
+        if (msg == NativeMethods.WM_POINTERACTIVATE)
+        {
+            handled = true;
+            return new IntPtr(NativeMethods.PA_NOACTIVATE);
         }
         return IntPtr.Zero;
     }
@@ -264,15 +327,7 @@ public partial class ToolbarWindow : Window
     }
 
     private static bool IsInsideButton(DependencyObject source)
-    {
-        var current = source;
-        while (current is not null)
-        {
-            if (current is Button) return true;
-            current = VisualTreeHelper.GetParent(current);
-        }
-        return false;
-    }
+        => FindAncestorButton(source) is not null;
 
     // --- Button actions ---
     private void BtnMouse_Click(object sender, RoutedEventArgs e)

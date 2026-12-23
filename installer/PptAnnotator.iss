@@ -1,6 +1,6 @@
 ; Inno Setup Script for PPT 簡報畫筆工具列 (PptAnnotator)
 #define MyAppName "PPT 簡報畫筆工具列"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.2.1"
 #define MyAppPublisher "PptAnnotator"
 #define MyAppExeName "PptAnnotator.exe"
 

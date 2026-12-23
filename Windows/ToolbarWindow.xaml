@@ -214,7 +214,7 @@
                    StaysOpen="False"
                    AllowsTransparency="True"
                    PopupAnimation="Fade">
-                <StackPanel>
+                <StackPanel x:Name="PenPopupRoot">
                     <Border CornerRadius="16"
                             Background="#FAFFFFFF"
                             BorderBrush="#E2E8F0"
