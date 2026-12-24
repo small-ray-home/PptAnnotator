@@ -110,10 +110,24 @@ public partial class ToolbarWindow : Window
             e.Handled = true;
     }
 
+    private static Button? _lastActivatedButton;
+    private static long _lastActivatedAtMs;
+
     private static bool TryActivateButton(DependencyObject? source)
     {
         var button = FindAncestorButton(source);
         if (button is null || !button.IsEnabled) return false;
+
+        // One finger tap can arrive twice: once as TouchDown and again as a
+        // promoted MouseDown (the toolbar never activates, so Windows mouse
+        // promotion is not suppressed). Without this guard a single tap on
+        // the pen button toggles its popup open and immediately shut again.
+        long now = Environment.TickCount64;
+        if (ReferenceEquals(button, _lastActivatedButton) && now - _lastActivatedAtMs < 400)
+            return true;
+        _lastActivatedButton = button;
+        _lastActivatedAtMs = now;
+
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
         return true;
     }
