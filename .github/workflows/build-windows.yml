@@ -58,7 +58,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.2
-          name: PPT 簡報助手 v1.2.2（白色希沃風＋活動白板＋觸控修復）
+          name: PPT 簡報助手 v1.2.2
           generate_release_notes: true
           make_latest: true
           files: |
