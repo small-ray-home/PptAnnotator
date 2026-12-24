@@ -28,6 +28,8 @@ public partial class OverlayWindow : Window
     private InkCanvasEditingMode _savedEditingMode = InkCanvasEditingMode.None;
     private bool _isPalmErasing;
 
+    public event Action? CanvasInputStarted;
+
     public IntPtr Hwnd => _hwnd;
     public bool IsWhiteboardActive => _isWhiteboardActive;
 
@@ -39,6 +41,9 @@ public partial class OverlayWindow : Window
         Stylus.SetIsFlicksEnabled(this, false);
         SourceInitialized += OnSourceInitialized;
         SizeChanged += OnSizeChanged;
+        // Do not mark handled: drawing/clicking must continue as normal.
+        Canvas.PreviewMouseLeftButtonDown += (_, _) => CanvasInputStarted?.Invoke();
+        Canvas.PreviewTouchDown += (_, _) => CanvasInputStarted?.Invoke();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)

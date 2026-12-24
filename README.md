@@ -25,11 +25,11 @@
    .\scripts\build-installer.ps1
    ```
    （腳本會自動發布並呼叫 Inno Setup 6，若未安裝 Inno Setup 會自動嘗試透過 `winget` 安裝。）
-3. 完成後，安裝檔會產生在 `dist\PptAnnotator-Setup-1.2.1.exe`。
+3. 完成後，安裝檔會產生在 `dist\PptAnnotator-Setup-1.2.2.exe`。
 
 ### 方式二：透過 GitHub Actions 自動編譯
 將此專案推送至 GitHub 後，GitHub Actions（`.github/workflows/build-windows.yml`）會自動在 Windows 環境編譯並產生兩個下載產物：
-- `PptAnnotator-Setup-EXE`（安裝檔 `PptAnnotator-Setup-1.2.1.exe`）
+- `PptAnnotator-Setup-EXE`（安裝檔 `PptAnnotator-Setup-1.2.2.exe`）
 - `PptAnnotator-Portable-win-x64`（免安裝綠色版）
 
 ## v1.2.1 修復
@@ -37,3 +37,6 @@
 - 工具列與畫筆選單按鈕改在 PreviewMouseLeftButtonDown / PreviewTouchDown 就直接觸發，滑鼠與觸控點擊不再依賴 NOACTIVATE 視窗的 Button Click 路徑。
 - 切換滑鼠穿透時補上 SetWindowPos FRAMECHANGED，讓 WS_EX_TRANSPARENT 即時生效。
 - 修復白板狀態殘留：新放映開始、本次隱藏時都會關閉白板，不再出現全白畫面＋選擇工具卻不能畫也不能點 PPT；手掌擦除若漏掉 TouchUp 也不再卡住工具狀態。
+
+## v1.2.2 修復
+- 修復畫筆選單開著時，點橡皮／白板等其他按鈕第一下沒反應（只關掉選單、要點第二下）：選單改為 StaysOpen，不再攔截下一個點擊；改由程式明確關閉選單（點其他工具列按鈕、開始在投影片上畫記、隱藏／離開時）。

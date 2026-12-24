@@ -91,6 +91,7 @@ public partial class App : Application
             KeepToolbarAboveOverlay();
         };
         _toolbarWindow.ClearSlideRequested += () => _overlayWindow.ClearCurrentSlideInk();
+        _overlayWindow.CanvasInputStarted += () => _toolbarWindow.ClosePenPopup();
         _toolbarWindow.WhiteboardToggled += active =>
         {
             _overlayWindow.SetWhiteboardMode(active);

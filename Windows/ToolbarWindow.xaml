@@ -211,7 +211,7 @@
                    PlacementTarget="{Binding ElementName=BtnPen}"
                    Placement="Top"
                    VerticalOffset="-10"
-                   StaysOpen="False"
+                   StaysOpen="True"
                    AllowsTransparency="True"
                    PopupAnimation="Fade">
                 <StackPanel x:Name="PenPopupRoot">
