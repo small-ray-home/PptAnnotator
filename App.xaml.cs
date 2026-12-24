@@ -257,11 +257,13 @@ public partial class App : Application
 
     private void EnsureOverlayAndToolbarVisible()
     {
-        if (!_overlayWindow.IsVisible)
-            _overlayWindow.Show();
-        if (!_toolbarWindow.IsVisible)
-            _toolbarWindow.Show();
-        KeepToolbarAboveOverlay();
+        bool shown = false;
+        if (!_overlayWindow.IsVisible) { _overlayWindow.Show(); shown = true; }
+        if (!_toolbarWindow.IsVisible) { _toolbarWindow.Show(); shown = true; }
+        // Only re-assert z-order when a window was just shown. Doing it on
+        // every 350 ms poll churned SetWindowPos on the toolbar, which
+        // closed the pen popup and disturbed in-progress touches.
+        if (shown) KeepToolbarAboveOverlay();
     }
 
     private void HideOverlayAndToolbar()

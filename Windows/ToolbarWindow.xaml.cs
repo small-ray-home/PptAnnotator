@@ -76,8 +76,10 @@ public partial class ToolbarWindow : Window
         }
         RootBorder.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
         RootBorder.PreviewTouchDown += OnPreviewTouchDown;
+        RootBorder.PreviewStylusDown += OnPreviewStylusDown;
         PenPopupRoot.PreviewMouseLeftButtonDown += OnPreviewMouseLeftButtonDown;
         PenPopupRoot.PreviewTouchDown += OnPreviewTouchDown;
+        PenPopupRoot.PreviewStylusDown += OnPreviewStylusDown;
 
         SourceInitialized += OnSourceInitialized;
         SizeChanged += (_, _) => RepositionOnCurrentRect();
@@ -100,22 +102,28 @@ public partial class ToolbarWindow : Window
 
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (TryActivateButton(e.OriginalSource as DependencyObject))
+        if (TryActivateButton(e.OriginalSource as DependencyObject, sender as FrameworkElement, e.GetPosition(sender as IInputElement)))
             e.Handled = true;
     }
 
     private void OnPreviewTouchDown(object sender, TouchEventArgs e)
     {
-        if (TryActivateButton(e.OriginalSource as DependencyObject))
+        if (TryActivateButton(e.OriginalSource as DependencyObject, sender as FrameworkElement, e.GetTouchPoint(sender as IInputElement).Position))
+            e.Handled = true;
+    }
+
+    private void OnPreviewStylusDown(object sender, StylusDownEventArgs e)
+    {
+        if (TryActivateButton(e.OriginalSource as DependencyObject, sender as FrameworkElement, e.GetPosition(sender as IInputElement)))
             e.Handled = true;
     }
 
     private static Button? _lastActivatedButton;
     private static long _lastActivatedAtMs;
 
-    private static bool TryActivateButton(DependencyObject? source)
+    private static bool TryActivateButton(DependencyObject? source, FrameworkElement? root, Point point)
     {
-        var button = FindAncestorButton(source);
+        var button = FindAncestorButton(source) ?? FindButtonNearPoint(root, point);
         if (button is null || !button.IsEnabled) return false;
 
         // One finger tap can arrive twice: once as TouchDown and again as a
@@ -142,6 +150,41 @@ public partial class ToolbarWindow : Window
                       ?? LogicalTreeHelper.GetParent(current);
         }
         return null;
+    }
+
+    // Large touch panels can report a point that misses the button glyph
+    // (contact centroid / scaling), leaving OriginalSource on the border.
+    // Fall back to the nearest button whose bounds, inflated by a finger
+    // tolerance, contain the point.
+    private static Button? FindButtonNearPoint(FrameworkElement? root, Point point)
+    {
+        if (root is null) return null;
+        Button? best = null;
+        double bestDistance = double.MaxValue;
+        foreach (var button in DescendantButtons(root))
+        {
+            if (!button.IsEnabled || !button.IsVisible) continue;
+            var topLeft = button.TranslatePoint(new Point(0, 0), root);
+            var bounds = new Rect(topLeft, new Size(button.ActualWidth, button.ActualHeight));
+            bounds.Inflate(14, 14);
+            if (!bounds.Contains(point)) continue;
+            double dx = point.X - (bounds.Left + bounds.Width / 2);
+            double dy = point.Y - (bounds.Top + bounds.Height / 2);
+            double distance = dx * dx + dy * dy;
+            if (distance < bestDistance) { bestDistance = distance; best = button; }
+        }
+        return best;
+    }
+
+    private static IEnumerable<Button> DescendantButtons(DependencyObject parent)
+    {
+        int count = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is Button button) yield return button;
+            foreach (var nested in DescendantButtons(child)) yield return nested;
+        }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
